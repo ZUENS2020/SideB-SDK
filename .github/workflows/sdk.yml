@@ -1,0 +1,15 @@
+name: SDK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --workspace --locked
+      - run: node test_lrclib.cjs
+      - run: node sdk/debug.cjs sdk/artist
+      - run: for p in sdk/*/plugin.json; do python sdk/pack.py "$(dirname "$p")" fixture.sbp; done
