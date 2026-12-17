@@ -1,4 +1,4 @@
-# Side B 插件 SDK · API 1
+# Side B 插件 SDK · API 2
 
 `.sbp` 是一个 ZIP，根目录必须有 UTF-8 编码的 `plugin.json`。播放器自带整个界面。音乐文件夹中的可执行文件、脚本和插件包不会自动加载。从文件安装或更新的插件初始停用。程序旁的 Plugins 目录提供「安装并启用」，需要明确点击并满足依赖。启用不授予任何联网权限。
 
@@ -20,7 +20,7 @@ python sdk/pack.py sdk/lrclib lrclib.sbp
 
 ```json
 {
-  "api": 1,
+  "api": 2,
   "id": "my-artist",
   "name": "查看同一艺人",
   "kind": "js-command",
@@ -54,7 +54,7 @@ return { message: "正在查找 " + artist, search: "artist:" + artist }
 
 ```json
 {
-  "api":1, "id":"listen-card", "kind":"js-ui", "version":"1.0.0",
+  "api":2, "id":"listen-card", "kind":"js-ui", "version":"1.0.0",
   "name":"播放详情", "description":"查看正在播放的歌曲",
   "requires":["javascript"],
   "hooks":["track.changed","playback.play","playback.pause"],
@@ -94,18 +94,26 @@ return {
 - 宿主监听已安装 Plugins 目录，变更稳定约 400 ms 后校验并更新。修改源码后重新打包安装，或在开发用的独立配置下同步更新 main.js 和清单 files 中对应的 SHA-256。哈希不匹配会停用相应功能。更新安装默认停用，重新启用无需重启。音频处理器在下一次载入时切换。
 - 插件市场只在用户打开或刷新时访问固定仓库。索引记录作者 GitHub 仓库、完整提交号、包路径、版本、构建号与 SHA-256。参阅[上架流程](https://github.com/ZUENS2020/SideB-Plugins#提交插件)。只有点击安装才下载对应包。联网权限独立，不由市场代授。
 
+## API 2 能力与来源
+
+所有包必须声明 `api: 2`，旧包需重新打包，原生插件需重新签名。运行入口由 kind 决定。在线歌词的 [JSON Schema](sdk/manifest-v2.schema.json) 和 [示例](sdk/lrclib/plugin.json) 供作者校验。包内必须包含脚本摘要。
+
+每个 sources 条目有独立 id、name、domains、capabilities 和 outputs。域名并集必须等于顶层 domains。每项声明 lyrics.fetch，可额外声明 lyrics.refresh。outputs 取 line、word、translation，至少有一种时间轴。插件只收到当前来源的授权域名。自动请求由宿主去重和选源，手动刷新绑定来源，原来源不可用时由用户重选。不能跨来源兜底。
+
+js-ui 扩展位置支持 sidebar、track、player、settings、home、selection、album、playlist、cache。selection 只提供数量和最多 100 首被选曲目的标题、歌手、专辑。cache 仅提供数量。UI 请求不允许联网。独立页面使用现有原生布局块。
+
 ## 自动时间轴来源
 
-`js-provider` 需要 `javascript` 与至少一个声明的域名。用户启用并单独授权后，宿主可在播放或打开当前曲目时，缺少本地时间轴的情况下调用它。手动选定的有效文件优先。输入仅包含 `api` 和 `track` 的 `title`、`artist`、`album`、`seconds`。首次返回 `request`，同一脚本收到一次 JSON 响应的字符串 `input.response` 后可返回 `{lyric,translation}`。没有可靠匹配返回空对象。无效或不含时间轴的内容不替换本地结果。该协议没有任意进程、账号或文件读取接口。
+`js-provider` 需要 `javascript` 与至少一个声明的域名。用户启用并单独授权后，宿主可在播放或打开当前曲目时，缺少本地时间轴的情况下调用它。手动选定的有效文件优先。输入包含 `api`、`protocol`、`operation`、`sourceId` 和 `track` 的 `title`、`artist`、`album`、`seconds`。首次返回 `request`，同一脚本收到一次 JSON 响应的字符串 `input.response` 后可返回 `{lyric,translation}`。没有可靠匹配返回空对象。无效或不含时间轴的内容不替换本地结果。该协议没有任意进程、账号或文件读取接口。
 
-JavaScript 引擎 1.0.0 起，在线歌词插件另可读取 input.grants（已授权域名数组）。在第一次返回的对象上设置 sequence 为 true 可在一次调用中最多发起三次 HTTPS GET。每次都须返回 request 和可选的 state，下一步从 input.state 取回状态。每步单独检查权限，响应仅接受 JSON 或包含有效 JSON 的 text/plain。失败时 input.response 为 null，可换到另一个获准域名。返回歌词或空对象即终止，仍受播放器总超时约束。参见[聚合歌词示例](https://github.com/ZUENS2020/SideB-Official-Plugins/tree/main/sdk/aggregate-lyrics)。
+JavaScript 引擎 2.0.0，在线歌词插件另可读取 input.grants（已授权域名数组）。在第一次返回的对象上设置 sequence 为 true 可在一次调用中最多发起三次 HTTPS GET。每次都须返回 request 和可选的 state，下一步从 input.state 取回状态。每步单独检查权限，响应仅接受 JSON 或包含有效 JSON 的 text/plain。失败时 input.response 为 null，不得切换到其他来源。返回歌词或空对象即终止，仍受播放器总超时约束。参见[聚合歌词示例](https://github.com/ZUENS2020/SideB-Official-Plugins/tree/main/sdk/aggregate-lyrics)。
 
 示例见 `sdk/lrclib/main.js` 及 [LRCLIB 文档](https://lrclib.net/docs.txt)。示例核对歌名、艺人、时长，歧义时放弃。缓存按插件、脚本摘要与曲目元数据区分。切歌或插件状态变更后，过期结果不会覆盖当前曲目。未匹配时按曲目暂缓 6 小时，服务限流时按返回值退避。撤销联网权限后不发新请求，之前的缓存仍可读取。清理可退出后删除用户目录下对应来源的 `LyricCache/<id>`。
 
 ## 接入新歌词格式
 
 - **文件关联**。参考 `sdk/sidecar`。类型 `sidecar` 只声明相对后缀，如 `karaoke.lrc`。支持 lrc、ttml、yrc、txt 结尾。需要可解析该类型的歌词来源。无代码。
-- **自定义解析器**。参考 `sdk/lined`。类型 `js-lyrics` 只可声明一到四个以 `.lyrics.json` 或 `.lyrics.txt` 结尾的复合后缀。依赖 `javascript`。自动读取同名 UTF-8 普通文件，最大 1 MiB。输入为 `{api:1, text:"文件文本"}`。输出为 `{lyric:"[00:00.00]夜行", translation:"[00:00.00]Night ride"}`。没有翻译时可以省略 `translation`。译文需要启用 `translation.sbp`。
+- **自定义解析器**。参考 `sdk/lined`。类型 `js-lyrics` 只可声明一到四个以 `.lyrics.json` 或 `.lyrics.txt` 结尾的复合后缀。依赖 `javascript`。自动读取同名 UTF-8 普通文件，最大 1 MiB。输入为 `{api:2, text:"文件文本"}`。输出为 `{lyric:"[00:00.00]夜行", translation:"[00:00.00]Night ride"}`。没有翻译时可以省略 `translation`。译文需要启用 `translation.sbp`。
 - **已有导出**。网易云本地导出 JSON 用 `cloudmusic.sbp`，可能包含 `yrc`、`lrc`、`ytlrc` 和 `tlyric`。解析器与播放进程分开，不访问外部播放器或账号。
 
 ## Windows x64 可选宿主

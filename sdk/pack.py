@@ -9,6 +9,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 def package(project, destination):
     meta = json.loads((project / "plugin.json").read_text(encoding="utf-8"))
+    from protocol_v2 import validate
+    validate(meta, packed=False)
     kind = meta["kind"]
     if kind not in ("sidecar", "js-command", "js-lyrics", "js-ui", "js-provider"):
         raise ValueError("Only portable packages are supported here")
