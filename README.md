@@ -44,7 +44,7 @@ return { message: "正在查找 " + artist, search: "artist:" + artist }
 
 `js-command` 和 `js-provider` 可以声明 `"domains": ["example.org"]`，最多八个不同的完整域名。默认无授权。卸载、更新或更换脚本后原授权失效。用户在「设置 → 插件 → 联网权限」逐项允许或撤销。允许后，该脚本可以把输入中的信息放进请求路径。仅授权可信脚本及域名。
 
-示例位于 `sdk/domain-example`，需要自行打包安装和手动运行。脚本可返回 `{"request":{"domain":"example.org","path":"/"}}`。获得授权后，宿主代理至多一次 HTTPS GET，再用包含 `input.response` 的输入执行一次脚本。域名必须精确匹配，使用公开 IPv4、443 端口、固定解析结果和系统 curl。禁用代理、重定向与 curl 配置文件，响应体上限为 1 MiB。实现参数可参照 [curl 手册](https://curl.se/docs/manpage.html)。其他脚本类别无此权限。授权按插件和精确域名保存，命令与自动歌词来源相互独立。
+示例位于 `sdk/domain-example`，需要自行打包安装和手动运行。脚本可返回 `{"request":{"domain":"example.org","path":"/"}}`。获得授权后，普通命令和单次查询由宿主代理至多一次 HTTPS GET，再用包含 `input.response` 的输入执行一次脚本。域名必须精确匹配，使用公开 IPv4、443 端口、固定解析结果和系统 curl。禁用代理、重定向与 curl 配置文件，响应体上限为 1 MiB。实现参数可参照 [curl 手册](https://curl.se/docs/manpage.html)。其他脚本类别无此权限。授权按插件和精确域名保存，命令与自动歌词来源相互独立。
 
 运行引擎为独立进程中的 Boa。没有 Node、浏览器、任意文件访问或原生模块接口。限制递归、循环次数、输出和响应时间。隔离不等于完整的恶意代码防护。建议只安装可审计的脚本。
 
@@ -98,6 +98,8 @@ return {
 
 `js-provider` 需要 `javascript` 与至少一个声明的域名。用户启用并单独授权后，宿主可在播放或打开当前曲目时，缺少本地时间轴的情况下调用它。手动选定的有效文件优先。输入仅包含 `api` 和 `track` 的 `title`、`artist`、`album`、`seconds`。首次返回 `request`，同一脚本收到一次 JSON 响应的字符串 `input.response` 后可返回 `{lyric,translation}`。没有可靠匹配返回空对象。无效或不含时间轴的内容不替换本地结果。该协议没有任意进程、账号或文件读取接口。
 
+JavaScript 引擎 1.0.0 起，在线歌词插件另可读取 input.grants（已授权域名数组）。在第一次返回的对象上设置 sequence 为 true 可在一次调用中最多发起三次 HTTPS GET。每次都须返回 request 和可选的 state，下一步从 input.state 取回状态。每步单独检查权限，响应仅接受 JSON 或包含有效 JSON 的 text/plain。失败时 input.response 为 null，可换到另一个获准域名。返回歌词或空对象即终止，仍受播放器总超时约束。参见[聚合歌词示例](https://github.com/ZUENS2020/SideB-Official-Plugins/tree/main/sdk/aggregate-lyrics)。
+
 示例见 `sdk/lrclib/main.js` 及 [LRCLIB 文档](https://lrclib.net/docs.txt)。示例核对歌名、艺人、时长，歧义时放弃。缓存按插件、脚本摘要与曲目元数据区分。切歌或插件状态变更后，过期结果不会覆盖当前曲目。未匹配时按曲目暂缓 6 小时，服务限流时按返回值退避。撤销联网权限后不发新请求，之前的缓存仍可读取。清理可退出后删除用户目录下对应来源的 `LyricCache/<id>`。
 
 ## 接入新歌词格式
@@ -123,3 +125,7 @@ return {
 | translation | `align <path>` 从标准输入读 Bundle，返回 `lyric_api::Sheet` |
 
 Rust 接口见 crates/lyric-api、crates/media-api。crates/lyric-format 提供可选的歌词解析器。使用 node sdk/debug.cjs sdk/artist input.json 调试自己编写的可信脚本，调试工具不具备播放器沙箱。
+
+## 许可
+
+本仓库的原创代码采用 [GNU AGPL v3.0 only](https://github.com/ZUENS2020/SideB-SDK/blob/main/LICENSE)。第三方组件、素材及索引指向的外部项目保留各自许可。
