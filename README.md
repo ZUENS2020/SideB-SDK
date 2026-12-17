@@ -1,6 +1,27 @@
 # Side B 插件 SDK · API 2
 
-`.sbp` 是一个 ZIP，根目录必须有 UTF-8 编码的 `plugin.json`。播放器自带整个界面。音乐文件夹中的可执行文件、脚本和插件包不会自动加载。从文件安装或更新的插件初始停用。程序旁的 Plugins 目录提供「安装并启用」，需要明确点击并满足依赖。启用不授予任何联网权限。
+`.sbp` 是一个 ZIP，根目录必须有 UTF-8 编码的 `plugin.json`。播放器自带整个界面。音乐文件夹中的可执行文件、脚本和插件包不会自动加载。从文件安装或更新的插件初始停用。通过市场安装时由用户选择功能，依赖项需单独启用。启用不授予任何联网权限。
+
+## 按声明发现插件
+
+`id` 用于识别安装包、版本和授权记录。播放器通过 `kind` 选择调用协议，通过 `requires` 查找可用的功能。插件换名字或由其他作者提供时，功能入口不变。
+
+| kind | 声明及作用 |
+| --- | --- |
+| `decoder` | `extensions` 列出可处理的格式，`priority` 和 `fallback` 影响调用次序，`probe_batch` 表示可批量读取标签 |
+| `lyrics` | `suffixes` 列出本地歌词文件后缀，工作进程负责解析 |
+| `sidecar` | 关联额外的同名文本后缀，交给已启用的歌词解析器 |
+| `js-lyrics` | 用脚本解析声明的同名歌词文件 |
+| `js-provider` | `sources` 分别声明站点、域名、拉取与刷新能力、返回的时间轴及译文 |
+| `translation` | 声明译文后缀和依赖，按时间轴对齐已有译文 |
+| `effects` | 提供隔离音效处理协议，Windows 版支持 VST3 |
+| `javascript` | 按需执行脚本 |
+| `js-command` | 注册手动命令，需要联网时声明 `domains` |
+| `js-ui` | `placements` 声明入口，`hooks` 订阅事件，`appearance` 声明主题参数 |
+
+脚本声明 `"requires": ["javascript"]`。依赖 `lyrics` 时，本地解析器、歌词脚本或在线来源均可提供歌词能力。具体任务仍由匹配协议的插件处理。缺失、停用或循环依赖无法凭空提供功能。声明域名不会获得联网授权。
+
+现有协议内可以增加格式、站点、命令和界面入口。新增调用协议或原生控件仍需播放器支持。播放器负责签名、权限、输入限制和原生绘制，插件不能自行放宽限制。
 
 ## 五分钟制作一个自定义命令
 
@@ -96,7 +117,7 @@ return {
 
 ## API 2 能力与来源
 
-所有包必须声明 `api: 2`，旧包需重新打包，原生插件需重新签名。运行入口由 kind 决定。在线歌词的 [JSON Schema](sdk/manifest-v2.schema.json) 和 [示例](sdk/lrclib/plugin.json) 供作者校验。包内必须包含脚本摘要。
+所有包必须声明 `api: 2`，旧包需重新打包，原生插件需重新签名。运行入口由 kind 决定。[清单结构](sdk/manifest-v2.schema.json) 覆盖全部十种类型，另有[在线歌词示例](sdk/lrclib/plugin.json)。脚本包必须包含 main.js 的摘要。
 
 每个 sources 条目有独立 id、name、domains、capabilities 和 outputs。域名并集必须等于顶层 domains。每项声明 lyrics.fetch，可额外声明 lyrics.refresh。outputs 取 line、word、translation，至少有一种时间轴。插件只收到当前来源的授权域名。自动请求由宿主去重和选源，手动刷新绑定来源，原来源不可用时由用户重选。不能跨来源兜底。
 
