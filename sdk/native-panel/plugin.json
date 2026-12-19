@@ -1,0 +1,258 @@
+{
+  "api": 2,
+  "kind": "js-ui",
+  "id": "native-panel",
+  "name": "页面布局示例",
+  "description": "原生控件、实时绑定和播放区布局示例",
+  "version": "1.0.0",
+  "compatibility": {
+    "host": ">=2.0.9"
+  },
+  "requires": [
+    "javascript"
+  ],
+  "placements": [
+    {
+      "target": "page-home",
+      "id": "home",
+      "title": "我的主页",
+      "layout": {
+        "heading": "我的主页",
+        "order": [
+          "custom",
+          "recent",
+          "featured"
+        ],
+        "blocks": [
+          {
+            "kind": "metric",
+            "col": 0,
+            "span": 5,
+            "row": 0,
+            "label": "正在播放",
+            "bind": "title"
+          },
+          {
+            "kind": "text",
+            "col": 5,
+            "span": 4,
+            "row": 0,
+            "label": "艺人",
+            "bind": "artist"
+          },
+          {
+            "kind": "switch",
+            "col": 9,
+            "span": 3,
+            "row": 0,
+            "action": "event:detail",
+            "value": "false",
+            "label": "详细信息"
+          }
+        ]
+      }
+    },
+    {
+      "target": "page-songs",
+      "id": "songs",
+      "title": "我的歌曲",
+      "layout": {
+        "heading": "我的歌曲",
+        "order": [
+          "custom",
+          "content"
+        ],
+        "blocks": [
+          {
+            "kind": "text",
+            "col": 0,
+            "span": 6,
+            "row": 0,
+            "label": "当前专辑",
+            "bind": "album"
+          },
+          {
+            "kind": "progress",
+            "col": 6,
+            "span": 6,
+            "row": 0,
+            "label": "播放进度"
+          }
+        ]
+      }
+    },
+    {
+      "target": "page-source",
+      "id": "source",
+      "title": "来源工具",
+      "layout": {
+        "order": [
+          "custom",
+          "content"
+        ],
+        "blocks": [
+          {
+            "kind": "text",
+            "col": 0,
+            "span": 8,
+            "row": 0,
+            "label": "正在播放",
+            "bind": "title"
+          },
+          {
+            "kind": "volume",
+            "col": 8,
+            "span": 4,
+            "row": 0,
+            "label": "音量"
+          }
+        ]
+      }
+    }
+  ],
+  "appearance": {
+    "accent": 11875671,
+    "radius": 18,
+    "style": {
+      "material": "tint",
+      "motion": "spring",
+      "gap": 12,
+      "duration": 245,
+      "shadow": 20,
+      "slots": {
+        "dock": [
+          {
+            "kind": "button",
+            "col": 0,
+            "span": 1,
+            "row": 0,
+            "action": "previous"
+          },
+          {
+            "kind": "button",
+            "col": 1,
+            "span": 1,
+            "row": 0,
+            "action": "toggle"
+          },
+          {
+            "kind": "button",
+            "col": 2,
+            "span": 1,
+            "row": 0,
+            "action": "next"
+          },
+          {
+            "kind": "text",
+            "col": 3,
+            "span": 3,
+            "row": 0,
+            "bind": "title"
+          },
+          {
+            "kind": "progress",
+            "col": 6,
+            "span": 3,
+            "row": 0
+          },
+          {
+            "kind": "volume",
+            "col": 9,
+            "span": 2,
+            "row": 0
+          },
+          {
+            "kind": "button",
+            "col": 11,
+            "span": 1,
+            "row": 0,
+            "action": "listen"
+          }
+        ],
+        "cover": [
+          {
+            "kind": "art",
+            "col": 0,
+            "span": 12,
+            "row": 0
+          },
+          {
+            "kind": "text",
+            "col": 0,
+            "span": 12,
+            "row": 1,
+            "bind": "title"
+          }
+        ],
+        "lyrics": [
+          {
+            "kind": "metric",
+            "col": 0,
+            "span": 12,
+            "row": 0,
+            "bind": "lyric"
+          },
+          {
+            "kind": "text",
+            "col": 0,
+            "span": 12,
+            "row": 1,
+            "bind": "translation"
+          },
+          {
+            "kind": "progress",
+            "col": 0,
+            "span": 12,
+            "row": 2
+          }
+        ]
+      }
+    },
+    "navigation": {
+      "order": [
+        "library",
+        "lists",
+        "online",
+        "folders",
+        "extensions"
+      ],
+      "items": [
+        {
+          "key": "home",
+          "title": "探索"
+        },
+        {
+          "key": "group",
+          "title": "我的音乐"
+        },
+        {
+          "key": "favorites",
+          "title": "我的收藏",
+          "icon": "heart"
+        },
+        {
+          "key": "songs"
+        },
+        {
+          "key": "history"
+        },
+        {
+          "key": "group",
+          "title": "浏览"
+        },
+        {
+          "key": "artists"
+        },
+        {
+          "key": "albums"
+        },
+        {
+          "key": "recent"
+        },
+        {
+          "key": "cache"
+        }
+      ]
+    }
+  }
+}

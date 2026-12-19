@@ -13,6 +13,29 @@ class Versions(unittest.TestCase):
     def check(self):
         validate(self.m, packed=False)
 
+    def test_music_provider(self):
+        self.m = dict(api=2, kind="provider", name="Music", id="music", version="1.0.0",
+                      description="Test", requires=["javascript"], domains=["example.org"],
+                      provider=dict(protocol=1, auth="qr", actions=["favorite"]))
+        self.check()
+        for field, bad in [("auth", "webview"), ("actions", ["favorite", "favorite"]),
+                           ("protocol", 2), ("protocol", True)]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                validate({**self.m, "provider": {**self.m["provider"], field: bad}}, packed=False)
+
+    def test_network_groups(self):
+        self.m = dict(api=2, kind="provider", name="Music", id="music", version="1.0.0",
+                      description="Test", requires=["javascript"], domains=["example.org"],
+                      provider=dict(protocol=1, auth="none", actions=[]))
+        roles = dict(auth=["example.org"], catalog=["example.org"], write=[], media=[])
+        self.m["provider"]["network"] = roles
+        self.check()
+        for bad in [dict(roles, auth=[]), dict(roles, media=["outside.org"]),
+                    dict(roles, extra=[]), dict(roles, catalog=["example.org"]*2)]:
+            with self.subTest(network=bad), self.assertRaises(ValueError):
+                self.m["provider"]["network"] = bad
+                self.check()
+
     def test_ranges(self):
         self.check()
         self.m["compatibility"] = {"host": ">=2.0.8"}

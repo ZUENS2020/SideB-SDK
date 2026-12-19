@@ -2,6 +2,10 @@
 
 `.sbp` 是一个 ZIP，根目录必须有 UTF-8 编码的 `plugin.json`。播放器自带整个界面。音乐文件夹中的可执行文件、脚本和插件包不会自动加载。从文件安装或更新的插件初始停用。通过市场安装时由用户选择功能，依赖项需单独启用。启用不授予任何联网权限。
 
+## 音乐来源
+
+[音乐来源协议](sdk/music.md) 使用独立的 `provider` 类别，可声明账号登录、虚拟目录、歌曲播放和账号内编辑。类型定义见 [music.d.ts](sdk/music.d.ts)。在线歌词插件仍使用 `js-provider`。音乐来源不需要 WebView。
+
 ## 版本约束
 
 API 2 的插件可以声明所需的播放器版本，以及每项能力的版本范围。以下是清单片段。
@@ -86,6 +90,22 @@ return { message: "正在查找 " + artist, search: "artist:" + artist }
 
 运行引擎为独立进程中的 Boa。没有 Node、浏览器、任意文件访问或原生模块接口。限制递归、循环次数、输出和响应时间。隔离不等于完整的恶意代码防护。建议只安装可审计的脚本。
 
+## 目录扩展
+
+通过 [侧栏声明](sdk/ui.md) 定制现有导航，通过 [VFS](sdk/music.md) 接入本地目录和远端曲库。安装界面插件可更改目录显示顺序，停用后恢复。播放器自带的本地文件夹和播放列表无需安装插件。
+
+| 示例 | 打包命令 |
+|---|---|
+| 侧栏和原页面 | `python sdk/pack.py sdk/native-panel navigation.sbp` |
+| 只读文件夹 | `python sdk/pack.py sdk/directory directory.sbp` |
+| 远端多根目录 | `python sdk/pack.py sdk/remote-library remote.sbp` |
+
+## 原生界面扩展
+
+[开发指南](sdk/ui.md) · [类型定义](sdk/ui.d.ts) · [可安装示例](sdk/native-panel)
+
+从 2.0.9起，在 [原页面布局](sdk/ui.md) 中可以重排首页、替换曲库和来源页内容、定制播放栏、封面和歌词。原页面直接显示插件内容，无需打开额外面板。示例可通过 `python sdk/pack.py sdk/native-panel native-panel.sbp` 打包。界面扩展按需启用，关闭后恢复默认界面。
+
 ## 给现有界面增加入口
 
 `js-ui` 类型的示例为 `sdk/track-inspector`。脚本运行在工作进程中，只能返回展示数据。主程序保留绘制、动画、焦点、输入和导航。旧版 `frontend` 不再注册。
@@ -127,7 +147,7 @@ return {
 用 `python sdk/pack.py sdk/iris iris.sbp` 生成主题与控制面板示例。Python 仅作为开发打包工具。通过「设置 → 插件 → 从文件安装」安装，启用 JavaScript 引擎后启用鸢尾。打开主页的「听歌面板」才会执行此示例脚本。
 
 - js-ui 清单可包含 appearance 对象。accent、sidebar、canvas 使用十进制 0xRRGGBB 整数，后两者的每通道至少为 190。sidebar_width 为 197–260，tile_width 为 165–285，radius 为 0–36，heading 最多 24 个字符。使用首个已启用且声明主题的扩展。尺寸受窗口宽度约束。
-- ui.open 可返回 blocks 数组，布局为 12 列、最多 20 行，最多 48 个不重叠的区块。col 和 row 从 0 起算，span 占 2–12 列。kind 为 metric 或 text 时展示 label、value，为 volume 或 progress 时绑定原生音量与进度滑杆，无需脚本轮询。示例见 [iris/main.js](sdk/iris/main.js)。
+- ui.open 可返回 blocks 数组，布局为 12 列、最多 20 行，最多 48 个不重叠的区块。col 和 row 从 0 起算，span 占 1–12 列。kind 为 metric 或 text 时展示 label、value，为 volume 或 progress 时绑定原生音量与进度滑杆，无需脚本轮询。示例见 [iris/main.js](sdk/iris/main.js)。
 - ui.open 回复增加 `page: true` 可展开宽面板。rows 支持纵向滚动，actions 可横向滚动。可新增 next、previous、mode、mute、like-now、mini、full 动作，无需 value，只有点击后执行。脚本只提交数据，不能直接执行任意宿主命令或替换底层渲染代码。
 - 宿主监听已安装 Plugins 目录，变更稳定约 400 ms 后校验并更新。修改源码后重新打包安装，或在开发用的独立配置下同步更新 main.js 和清单 files 中对应的 SHA-256。哈希不匹配会停用相应功能。更新安装默认停用，重新启用无需重启。音频处理器在下一次载入时切换。
 - 插件市场只在用户打开或刷新时访问固定仓库。索引记录作者 GitHub 仓库、完整提交号、包路径、版本、构建号与 SHA-256。参阅[上架流程](https://github.com/ZUENS2020/SideB-Plugins#提交插件)。只有点击安装才下载对应包。联网权限独立，不由市场代授。
@@ -138,7 +158,7 @@ return {
 
 每个 sources 条目有独立 id、name、domains、capabilities 和 outputs。域名并集必须等于顶层 domains。每项声明 lyrics.fetch，可额外声明 lyrics.refresh。outputs 取 line、word、translation，至少有一种时间轴。插件只收到当前来源的授权域名。自动请求由宿主去重和选源，手动刷新绑定来源，原来源不可用时由用户重选。不能跨来源兜底。
 
-js-ui 扩展位置支持 sidebar、track、player、settings、home、selection、album、playlist、cache。selection 只提供数量和最多 100 首被选曲目的标题、歌手、专辑。cache 仅提供数量。UI 请求不允许联网。独立页面使用现有原生布局块。
+js-ui 的独立入口支持 sidebar、track、player、settings、home、selection、album、playlist、cache。selection 只提供数量和最多 100 首被选曲目的标题、歌手、专辑。cache 仅提供数量。UI 请求不允许联网。独立页面使用现有原生布局块。
 
 ## 自动时间轴来源
 

@@ -1,0 +1,47 @@
+{
+  "api": 2,
+  "id": "remote-library",
+  "name": "远端目录示例",
+  "description": "按需读取两个虚拟目录，播放 MDN 公开示例音频",
+  "version": "1.0.0",
+  "kind": "provider",
+  "requires": [
+    "javascript"
+  ],
+  "compatibility": {
+    "host": ">=2.0.9"
+  },
+  "domains": [
+    "mdn.github.io"
+  ],
+  "provider": {
+    "protocol": 1,
+    "auth": "none",
+    "actions": [],
+    "network": {
+      "auth": [
+        "mdn.github.io"
+      ],
+      "catalog": [],
+      "write": [],
+      "media": [
+        "mdn.github.io"
+      ]
+    },
+    "vfs": {
+      "backend": "remote",
+      "roots": [
+        {
+          "key": "albums",
+          "title": "示例专辑",
+          "icon": "album"
+        },
+        {
+          "key": "picks",
+          "title": "推荐",
+          "icon": "star"
+        }
+      ]
+    }
+  }
+}

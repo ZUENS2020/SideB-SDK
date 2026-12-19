@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Side B API 2 · 插件声明",
+  "title": "Side B API 2 路 鎻掍欢澹版槑",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -51,7 +51,8 @@
           "js-command",
           "js-lyrics",
           "js-ui",
-          "js-provider"
+          "js-provider",
+          "provider"
         ]
       }
     },
@@ -139,7 +140,8 @@
         "js-command",
         "js-lyrics",
         "js-ui",
-        "js-provider"
+        "js-provider",
+        "provider"
       ]
     },
     "domains": {
@@ -256,7 +258,15 @@
               "selection",
               "settings",
               "sidebar",
-              "track"
+              "track",
+              "page-home",
+              "page-songs",
+              "page-library",
+              "page-recent",
+              "page-artists",
+              "page-albums",
+              "page-album",
+              "page-source"
             ]
           },
           "id": {
@@ -267,6 +277,156 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 32
+          },
+          "layout": {
+            "type": "object",
+            "required": [
+              "order"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "order": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "featured",
+                    "recent",
+                    "custom",
+                    "content"
+                  ]
+                }
+              },
+              "heading": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48
+              },
+              "blocks": {
+                "type": "array",
+                "maxItems": 48,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "col": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 11
+                    },
+                    "row": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 19
+                    },
+                    "span": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 12
+                    },
+                    "kind": {
+                      "enum": [
+                        "metric",
+                        "text",
+                        "progress",
+                        "volume",
+                        "art",
+                        "button",
+                        "menu",
+                        "input",
+                        "switch",
+                        "slider"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 48
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 144
+                    },
+                    "bind": {
+                      "enum": [
+                        "title",
+                        "artist",
+                        "album",
+                        "playing",
+                        "elapsed",
+                        "remaining",
+                        "lyric",
+                        "translation",
+                        "volume"
+                      ]
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "toggle",
+                            "previous",
+                            "next",
+                            "mute",
+                            "listen",
+                            "queue",
+                            "mode",
+                            "like-now"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^event:[a-z][a-z0-9-]{0,47}$"
+                        }
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 12,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      }
+                    }
+                  },
+                  "required": [
+                    "col",
+                    "row",
+                    "span",
+                    "kind"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "target": {
+              "enum": [
+                "page-home",
+                "page-songs",
+                "page-library",
+                "page-recent",
+                "page-artists",
+                "page-albums",
+                "page-album",
+                "page-source"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "layout"
+          ]
+        },
+        "else": {
+          "properties": {
+            "layout": false
           }
         }
       }
@@ -309,6 +469,485 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 24
+        },
+        "style": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "font": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "gap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24
+            },
+            "shadow": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 40
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "material": {
+              "enum": [
+                "glass",
+                "solid",
+                "tint"
+              ]
+            },
+            "motion": {
+              "enum": [
+                "spring",
+                "slide",
+                "fade",
+                "none"
+              ]
+            },
+            "slots": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dock": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 48,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "col": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "row": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 0
+                      },
+                      "span": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      "kind": {
+                        "enum": [
+                          "metric",
+                          "text",
+                          "progress",
+                          "volume",
+                          "art",
+                          "button"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 48
+                      },
+                      "value": {
+                        "type": "string",
+                        "maxLength": 144
+                      },
+                      "bind": {
+                        "enum": [
+                          "title",
+                          "artist",
+                          "album",
+                          "playing",
+                          "elapsed",
+                          "remaining",
+                          "lyric",
+                          "translation",
+                          "volume"
+                        ]
+                      },
+                      "action": {
+                        "enum": [
+                          "toggle",
+                          "previous",
+                          "next",
+                          "mute",
+                          "listen",
+                          "queue",
+                          "mode",
+                          "like-now"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "col",
+                      "row",
+                      "span",
+                      "kind"
+                    ]
+                  }
+                },
+                "cover": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 48,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "col": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "row": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "span": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      "kind": {
+                        "enum": [
+                          "metric",
+                          "text",
+                          "progress",
+                          "volume",
+                          "art",
+                          "button"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 48
+                      },
+                      "value": {
+                        "type": "string",
+                        "maxLength": 144
+                      },
+                      "bind": {
+                        "enum": [
+                          "title",
+                          "artist",
+                          "album",
+                          "playing",
+                          "elapsed",
+                          "remaining",
+                          "lyric",
+                          "translation",
+                          "volume"
+                        ]
+                      },
+                      "action": {
+                        "enum": [
+                          "toggle",
+                          "previous",
+                          "next",
+                          "mute",
+                          "listen",
+                          "queue",
+                          "mode",
+                          "like-now"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "col",
+                      "row",
+                      "span",
+                      "kind"
+                    ]
+                  }
+                },
+                "lyrics": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 48,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "col": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "row": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "span": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      },
+                      "kind": {
+                        "enum": [
+                          "metric",
+                          "text",
+                          "progress",
+                          "volume",
+                          "art",
+                          "button"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 48
+                      },
+                      "value": {
+                        "type": "string",
+                        "maxLength": 144
+                      },
+                      "bind": {
+                        "enum": [
+                          "title",
+                          "artist",
+                          "album",
+                          "playing",
+                          "elapsed",
+                          "remaining",
+                          "lyric",
+                          "translation",
+                          "volume"
+                        ]
+                      },
+                      "action": {
+                        "enum": [
+                          "toggle",
+                          "previous",
+                          "next",
+                          "mute",
+                          "listen",
+                          "queue",
+                          "mode",
+                          "like-now"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "col",
+                      "row",
+                      "span",
+                      "kind"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "navigation": {
+          "type": "object",
+          "properties": {
+            "order": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "online",
+                  "library",
+                  "folders",
+                  "lists",
+                  "extensions"
+                ]
+              }
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "pattern": "^(home|recent|artists|albums|songs|favorites|history|frequent|cache|group|widget:[a-z][a-z0-9-]{0,47})$",
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "icon": {
+                    "enum": [
+                      "grid",
+                      "folder",
+                      "music",
+                      "album",
+                      "artist",
+                      "list",
+                      "heart",
+                      "star",
+                      "time",
+                      "lyrics",
+                      "plugin"
+                    ]
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "order",
+            "items"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "auth",
+        "actions"
+      ],
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "auth": {
+          "enum": [
+            "qr",
+            "none"
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+          }
+        },
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "auth",
+            "catalog",
+            "write",
+            "media"
+          ],
+          "properties": {
+            "auth": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "catalog": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "write": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "media": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "vfs": {
+          "type": "object",
+          "properties": {
+            "backend": {
+              "enum": [
+                "directory",
+                "remote"
+              ]
+            },
+            "roots": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "icon": {
+                    "enum": [
+                      "grid",
+                      "folder",
+                      "music",
+                      "album",
+                      "artist",
+                      "list",
+                      "heart",
+                      "star",
+                      "time",
+                      "lyrics",
+                      "plugin"
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "backend",
+            "roots"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
@@ -333,7 +972,8 @@
         "signature": true,
         "skip_with_marker": true,
         "source_commit": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [
         "extensions"
@@ -356,7 +996,8 @@
         "signature": true,
         "source_commit": true,
         "suffixes": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [],
       "additionalProperties": false
@@ -377,7 +1018,8 @@
         "signature": true,
         "source_commit": true,
         "suffixes": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [],
       "additionalProperties": false
@@ -397,7 +1039,8 @@
         "requires": true,
         "signature": true,
         "source_commit": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [],
       "additionalProperties": false
@@ -417,7 +1060,8 @@
         "requires": true,
         "signature": true,
         "source_commit": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [],
       "additionalProperties": false
@@ -436,7 +1080,8 @@
         "name": true,
         "requires": true,
         "suffixes": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [
         "suffixes"
@@ -471,7 +1116,8 @@
         "domains": true,
         "id": true,
         "name": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [
         "requires"
@@ -506,7 +1152,8 @@
         "id": true,
         "name": true,
         "suffixes": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [
         "suffixes",
@@ -544,13 +1191,32 @@
         "id": true,
         "name": true,
         "placements": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [
-        "placements",
         "requires"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "placements"
+          ]
+        },
+        {
+          "required": [
+            "appearance"
+          ],
+          "properties": {
+            "appearance": {
+              "required": [
+                "navigation"
+              ]
+            }
+          }
+        }
+      ]
     },
     {
       "properties": {
@@ -581,7 +1247,8 @@
         "id": true,
         "name": true,
         "sources": true,
-        "version": true
+        "version": true,
+        "compatibility": true
       },
       "required": [
         "sources",
@@ -589,6 +1256,110 @@
         "requires"
       ],
       "additionalProperties": false
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "provider"
+        },
+        "requires": {
+          "const": [
+            "javascript"
+          ]
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "main.js"
+          ],
+          "properties": {
+            "main.js": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "api": true,
+        "description": true,
+        "domains": true,
+        "id": true,
+        "name": true,
+        "provider": true,
+        "version": true,
+        "compatibility": true,
+        "placements": {
+          "items": {
+            "properties": {
+              "target": {
+                "enum": [
+                  "home",
+                  "sidebar",
+                  "page-source"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "provider",
+        "requires"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "provider": {
+            "required": [
+              "vfs"
+            ],
+            "properties": {
+              "vfs": {
+                "properties": {
+                  "backend": {
+                    "const": "directory"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "domains": false,
+          "provider": {
+            "properties": {
+              "auth": {
+                "const": "none"
+              },
+              "network": false,
+              "actions": {
+                "maxItems": 0
+              },
+              "vfs": {
+                "properties": {
+                  "roots": {
+                    "maxItems": 1,
+                    "items": {
+                      "properties": {
+                        "key": {
+                          "const": "root"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "domains"
+        ]
+      }
     }
   ]
 }

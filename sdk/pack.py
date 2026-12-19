@@ -12,7 +12,7 @@ def package(project, destination):
     from protocol_v2 import validate
     validate(meta, packed=False)
     kind = meta["kind"]
-    if kind not in ("sidecar", "js-command", "js-lyrics", "js-ui", "js-provider"):
+    if kind not in ("sidecar", "js-command", "js-lyrics", "js-ui", "js-provider", "provider"):
         raise ValueError("Only portable packages are supported here")
     files = {}
     if kind != "sidecar":

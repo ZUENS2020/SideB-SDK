@@ -12,6 +12,7 @@ jobs:
       - run: cargo test --workspace --locked
       - run: node test_lrclib.cjs
       - run: python sdk/test_versions.py
+      - run: python sdk/test_ui.py
       - run: node sdk/debug.cjs sdk/artist
       - shell: bash
         run: for p in sdk/*/plugin.json; do python sdk/pack.py "$(dirname "$p")" fixture.sbp; done
