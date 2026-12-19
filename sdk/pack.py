@@ -15,9 +15,16 @@ def package(project, destination):
     if kind not in ("sidecar", "js-command", "js-lyrics", "js-ui", "js-provider", "provider"):
         raise ValueError("Only portable packages are supported here")
     files = {}
-    if kind != "sidecar":
+    if kind == "sidecar" or meta.get("declarative"):
+        if (project / "main.js").exists():
+            raise ValueError("Data-only packages cannot contain main.js")
+    else:
         source = (project / "main.js").read_bytes()
         source.decode("utf-8")
+        if source.split(b"\n", 1)[0].rstrip(b"\r") == b"// @sideb/music-page":
+            if kind != "provider":
+                raise ValueError("The page helper is only available to music sources")
+            source += b"\n" + Path(__file__).with_name("music-page.js").read_bytes()
         if len(source) > 131072:
             raise ValueError("main.js exceeds 128 KiB")
         files["main.js"] = source

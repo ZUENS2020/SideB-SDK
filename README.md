@@ -2,6 +2,14 @@
 
 `.sbp` 是一个 ZIP，根目录必须有 UTF-8 编码的 `plugin.json`。播放器自带整个界面。音乐文件夹中的可执行文件、脚本和插件包不会自动加载。从文件安装或更新的插件初始停用。通过市场安装时由用户选择功能，依赖项需单独启用。启用不授予任何联网权限。
 
+## 组合界面与命令
+
+Side B 2.1.0 支持只写清单的插件。试试 [快捷播放](sdk/quick-controls/plugin.json)，它同时添加主页按钮、菜单和快捷键。运行 `python sdk/pack.py sdk/quick-controls quick-controls.sbp` 后，从播放器的「设置 → 插件」安装并启用。这个示例可在关闭脚本引擎的状态下运行。
+
+[曲目信息](sdk/song-columns/plugin.json) 演示了歌曲列、标签和多入口命令。列表滚动使用原生组件，打开详情时才运行 [脚本](sdk/song-columns/main.js)。
+
+[编写原生界面](sdk/ui.md) · [声明命令和依赖](sdk/composition.md) · [清单格式](sdk/manifest-v2.schema.json)
+
 ## 音乐来源
 
 [音乐来源协议](sdk/music.md) 使用独立的 `provider` 类别，可声明账号登录、虚拟目录、歌曲播放和账号内编辑。类型定义见 [music.d.ts](sdk/music.d.ts)。在线歌词插件仍使用 `js-provider`。音乐来源不需要 WebView。

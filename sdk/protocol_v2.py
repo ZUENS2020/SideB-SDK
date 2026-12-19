@@ -1,7 +1,7 @@
 """Offline validation shared by the SDK and registry. No third-party imports."""
 import re
 
-ID = re.compile(r"[a-z][a-z0-9-]{0,47}")
+ID = re.compile(r"(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}")
 HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 
 
@@ -26,12 +26,12 @@ KINDS = {
     "lyrics": {"suffixes"},
     "translation": {"suffixes"},
     "effects": set(),
-    "javascript": set(),
+    "javascript": {"session_protocol"},
     "sidecar": {"suffixes"},
     "js-command": {"domains"},
     "js-lyrics": {"suffixes"},
-    "js-ui": {"placements", "hooks", "appearance"},
-    "provider": {"domains", "provider", "placements"},
+    "js-ui": {"placements", "hooks", "appearance", "commands", "columns", "declarative"},
+    "provider": {"domains", "provider", "placements", "declarative"},
     "js-provider": {"domains", "sources"},
 }
 PAGES = set("page-home page-library page-songs page-recent page-albums page-artists page-album page-source".split())
@@ -54,7 +54,18 @@ def constraint(text):
         require(match and release(match[1]), "version range")
 
 
+def package_edges(m):
+    for field in ("depends", "conflicts"):
+        links = m.get(field, {})
+        require(isinstance(links, dict) and len(links) <= 16, field)
+        for key, version in links.items():
+            require(isinstance(key, str) and ID.fullmatch(key) and key != m["id"], field)
+            constraint(version)
+    require(not m.get("depends", {}).keys() & m.get("conflicts", {}).keys(), "contradictory edges")
+
+
 def requirements(m):
+    package_edges(m)
     if "compatibility" in m:
         c = m["compatibility"]
         require(isinstance(c, dict) and set(c) == {"host"}, "compatibility")
@@ -76,10 +87,17 @@ def requirements(m):
 
 def page_layout(target, layout):
     require(isinstance(layout, dict) and "order" in layout and
-            layout.keys() <= {"order","blocks","heading"}, "inline layout")
+            layout.keys() <= {"order","blocks","heading","append","before","after"}, "inline layout")
     home = target == "page-home"
     order = distinct(layout["order"], 3)
     require(order <= ({"featured","recent","custom"} if home else {"content","custom"}), "order")
+    require(type(layout.get("append", False)) is bool, "append")
+    if layout.get("append"):
+        require(order == {"custom"} and "heading" not in layout, "append-only layout")
+    anchors = layout.keys() & {"before", "after"}
+    if anchors:
+        require(len(anchors) == 1 and layout.get("append") and all(isinstance(layout[k], str)
+                and ID.fullmatch(layout[k]) for k in anchors), "placement anchor")
     if "heading" in layout:
         label(layout["heading"],48)
     cells = layout.get("blocks", [])
@@ -99,9 +117,12 @@ def validate_cells(cells, rows, static=False):
         occupied.update(used)
         action=b.get("action","")
         require(isinstance(action,str),"action")
-        callback=not static and re.fullmatch(r"event:[a-z][a-z0-9-]{0,47}",action)
+        callback = not static and action.startswith("event:") and ID.fullmatch(action[6:])
         if b["kind"]=="button":
-            require(callback or action in ("toggle","next","previous","like-now","queue","listen","mute","mode"),"button")
+            command = action.startswith("command:") and ID.fullmatch(action[8:])
+            require(callback or command or action in (
+                "toggle", "next", "previous", "like-now", "queue", "listen", "mute", "mode"
+            ), "button")
         elif b["kind"] in ("menu","input","slider","switch"):
             require(callback,"event")
         else:
@@ -184,9 +205,6 @@ def ui_style(appearance):
         for key, (lo, hi) in limits.items():
             if key in obj:
                 require(type(obj[key]) is int and lo <= obj[key] <= hi, key)
-    for key in ("canvas", "sidebar"):
-        require(all((appearance.get(key, 0xffffff) >> shift) & 255 >= 190
-                    for shift in (0, 8, 16)), key)
     require(style.get("motion", "slide") in ("spring", "slide", "fade", "none"), "motion")
     require(style.get("material", "glass") in ("glass", "solid", "tint"), "material")
     slots = style.get("slots", {})
@@ -198,6 +216,57 @@ def ui_style(appearance):
             require(any(b.get("action") == "toggle" for b in blocks), "missing play control")
 
 
+NATIVE = set(("toggle previous next volume-up volume-down mute mini like-now lyrics translation "
+              "queue listen mode full stop home songs albums artists recent favorites settings plugins").split())
+SURFACES = {"track", "library", "mini", "player", "sidebar", "queue", "lyrics", "double-click"}
+COLUMN_FIELDS = {"format", "plays", "number", "lyrics", "favorite"}
+HOTKEY = re.compile(r"(?:Ctrl\+(?:Alt\+)?|Alt\+)(?:Shift\+)?[A-Z0-9]")
+
+
+def validate_commands(m):
+    columns = m.get("columns", [])
+    require(isinstance(columns, list) and len(columns) <= len(COLUMN_FIELDS), "columns")
+    fields = set()
+    for c in columns:
+        require(isinstance(c, dict) and {"field", "title"} <= c.keys()
+                <= {"field", "title", "before", "after", "badge"}, "column")
+        key = c["field"]
+        require(isinstance(key, str) and key in COLUMN_FIELDS and key not in fields, "column field")
+        fields.add(key)
+        label(c["title"], 10)
+        require(type(c.get("badge", False)) is bool, "column badge")
+        require(not ("before" in c and "after" in c), "column order")
+        for name in ("before", "after"):
+            if name in c:
+                require(isinstance(c[name], str) and c[name] in COLUMN_FIELDS and c[name] != key, "column anchor")
+    placements = m.get("placements", [])
+    widgets = {"widget:" + p["id"] for p in placements if "layout" not in p}
+    commands = m.get("commands", [])
+    require(isinstance(commands, list) and len(commands) <= 16, "commands")
+    ids = set()
+    for c in commands:
+        require(isinstance(c, dict) and {"id", "title", "action"} <= c.keys()
+                <= {"id", "title", "action", "surfaces", "when", "shortcut"}, "command fields")
+        require(isinstance(c["id"], str) and ID.fullmatch(c["id"]) and c["id"] not in ids, "command id")
+        ids.add(c["id"])
+        label(c["title"], 32)
+        require(isinstance(c["action"], str) and c["action"] in NATIVE | widgets, "command action")
+        if c.get("surfaces", []) != []:
+            require(distinct(c["surfaces"], len(SURFACES)) <= SURFACES, "command surfaces")
+        require(c.get("when", "") in ("", "track", "playing", "paused", "selection"), "command condition")
+        key = c.get("shortcut", "")
+        require(isinstance(key, str) and (not key or HOTKEY.fullmatch(key)), "command shortcut")
+    blocks = [p.get("layout", {}).get("blocks", []) for p in placements]
+    blocks.extend(m.get("appearance", {}).get("style", {}).get("slots", {}).values())
+    for cells in blocks:
+        for b in cells:
+            action = b.get("action", "")
+            if action.startswith("command:"):
+                require(action[8:] in ids, "unknown command")
+            if m.get("declarative"):
+                require(not action.startswith("event:"), "script callback")
+
+
 def validate(m, packed=True):
     kind = m["kind"]
     require(m["api"] == 2 and kind in KINDS, "runtime")
@@ -205,11 +274,17 @@ def validate(m, packed=True):
     label(m["name"], 128)
     label(m["description"], 768)
     dependencies = requirements(m)
-    allowed = set("api id name kind version description requires compatibility".split()) | KINDS[kind]
+    allowed = set("api id name kind version description requires compatibility depends conflicts".split()) | KINDS[kind]
     if packed:
         allowed.add("files")
-    if kind.startswith("js-") or kind == "provider":
-        require(dependencies == {"javascript"}, "JavaScript engine")
+    require(type(m.get("declarative", False)) is bool, "declarative")
+    if "session_protocol" in m:
+        require(type(m["session_protocol"]) is int and m["session_protocol"] == 1, "session protocol")
+    if m.get("declarative"):
+        require(kind in ("js-ui", "provider") and "javascript" not in dependencies and not m.get("hooks")
+                and not m.get("domains") and (not packed or m.get("files") == {}), "declarative package")
+    elif kind.startswith("js-") or kind == "provider":
+        require("javascript" in dependencies, "JavaScript engine")
         if packed:
             require(set(m["files"]) == {"main.js"} and re.fullmatch("[a-f0-9]{64}", m["files"]["main.js"]), "files")
     elif kind == "sidecar":
@@ -237,7 +312,7 @@ def validate(m, packed=True):
         if "navigation" in m.get("appearance", {}):
             navigation(m["appearance"]["navigation"], entries)
         else:
-            require(entries, "placements")
+            require(entries or "appearance" in m or m.get("commands") or m.get("columns"), "placements")
         require(isinstance(entries, list) and len(entries) <= 8, "placements")
         if entries:
             distinct([p["id"] for p in entries], 8)
@@ -248,14 +323,16 @@ def validate(m, packed=True):
                 require(set(p)=={"target","id","title","layout"} and target not in pages,"page")
                 pages.add(target)
                 page_layout(target,p["layout"])
+                require(all(p["layout"].get(k) != m["id"] for k in ("before", "after")), "self anchor")
             else:
-                require(set(p)=={"target","id","title"} and target in TARGETS,"placement")
+                require(not m.get("declarative") and set(p)=={"target","id","title"} and target in TARGETS,"placement")
             require(ID.fullmatch(p["id"]),"placement id")
             label(p["title"], 32)
             if kind == "provider":
                 require(p["target"] in ("home", "sidebar", "page-source"), "provider placement")
         if m.get("hooks"):
             require(distinct(m["hooks"], len(EVENTS)) <= EVENTS, "events")
+    validate_commands(m)
     if kind == "provider":
         spec = m.get("provider")
         require(isinstance(spec, dict)
@@ -263,6 +340,8 @@ def validate(m, packed=True):
                 and type(spec["protocol"]) is int and spec["protocol"] == 1
                 and spec["auth"] in ("qr", "none"), "music provider")
         validate_vfs(spec, m)
+        if m.get("declarative"):
+            require(spec.get("vfs", {}).get("backend") == "directory", "declarative mount")
         if "network" in spec:
             roles = spec["network"]
             require(isinstance(roles, dict) and set(roles) == {"auth", "catalog", "write", "media"}

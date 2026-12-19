@@ -18,6 +18,8 @@ export type MusicHttp = {
 export type MusicStream = string | {url: string; headers?: Record<string,string>};
 export interface MusicProviderInput {
     features?: readonly MusicFeature[];
+    /** Reply limit for this call, including JSON escaping and UTF-8 encoding. */
+    replyBytes?: number;
     /** Present on successful HTTP responses, including when response is null. */
     status?: number;
     step?: number;

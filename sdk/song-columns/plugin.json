@@ -1,0 +1,48 @@
+{
+  "api": 2,
+  "id": "song-columns",
+  "kind": "js-ui",
+  "name": "曲目信息",
+  "version": "1.0.0",
+  "description": "在歌曲列表显示文件格式和播放次数，在队列、歌曲和歌词行中查看所选对象。",
+  "compatibility": {
+    "host": ">=2.1.0"
+  },
+  "requires": [
+    "javascript"
+  ],
+  "columns": [
+    {
+      "field": "plays",
+      "title": "播放次数",
+      "after": "format"
+    },
+    {
+      "field": "format",
+      "title": "格式",
+      "badge": true
+    }
+  ],
+  "commands": [
+    {
+      "id": "describe",
+      "title": "查看曲目信息",
+      "action": "widget:inspector",
+      "surfaces": [
+        "track",
+        "double-click",
+        "queue",
+        "lyrics",
+        "mini"
+      ],
+      "when": "track"
+    }
+  ],
+  "placements": [
+    {
+      "target": "track",
+      "id": "inspector",
+      "title": "曲目信息"
+    }
+  ]
+}

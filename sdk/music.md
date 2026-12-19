@@ -12,7 +12,7 @@ Use `kind: "provider"` and `requires: ["javascript"]`. This is separate from the
 }
 ```
 
-Package plugin.json and main.js with `python sdk/pack.py path/to/plugin example.sbp`. The host launches the JS engine on demand. The script body receives `input` and returns JSON synchronously. Each invocation is independent. The current engine accepts up to 8192 bytes of output. Limit rows and text lengths accordingly.
+Package plugin.json and main.js with `python sdk/pack.py path/to/plugin example.sbp`. The host launches the JS engine on demand. The script body receives `input` and returns JSON synchronously. Each invocation is independent. Use `input.replyBytes ?? 8192` for the maximum UTF-8 JSON response. A session-capable engine with Side B 2.1 allows 65,536 bytes for a list operation. All other operations keep the smaller limit.
 
 ## Request lifecycle
 
@@ -99,7 +99,7 @@ return {
 
 ### Paging
 
-With `list.cursor`, return `{rows,nextCursor:"opaque-token"}` or `{rows,more:true}`. The host uses the returned row count to advance offset and passes the token as input.cursor. Omit the token and more on the last page. Tokens are 1–512 bytes. Return up to input.limit rows (64) within the existing 8192-byte script result limit. A non-final page must contain at least one row. Queue prefetch and navigation retain independent boundaries. Do not store cursors in account settings.
+With `list.cursor`, return `{rows,nextCursor:"opaque-token"}` or `{rows,more:true}`. The host uses the returned row count to advance offset and passes the token as input.cursor. Omit the token and more on the last page. Tokens are 1–512 bytes. Return up to input.limit rows (64) within the advertised byte budget. A non-final page must contain at least one row. Queue prefetch and navigation retain independent boundaries. Do not store cursors in account settings.
 
 ## Native navigation
 
@@ -137,3 +137,22 @@ API 2 的 provider.vfs 是可选的音乐虚拟文件系统。既有来源可继
 - directory 见 [只读目录示例](directory/plugin.json)。在系统选择器中选择本地文件夹、系统已挂载的网络盘或同步目录。只允许一个 root，auth 为 none，actions 为空，不声明 domains 或 network。插件包沿用 provider 的 JavaScript 依赖，浏览和播放走宿主，无需唤起脚本。
 - 每页最多 64 项。目录后端只枚举打开的一级目录，以相对独立的标识引用原生支持的音频。单目录和会话内累计句柄上限均为十万项。不会导入本地曲库，不向脚本提供原始路径。断开、更新或停用后须重新选目录。
 - 这是应用内的音乐目录协议。它不提供系统盘符、通用文件写入、任意脚本文件读取或绕过网络授权的通道。
+
+## Paginating a music source
+
+Put the directive in the **first line** of a provider's `main.js`. The SDK packer and debugger include [the helper](music-page.js) only for that script. The installed package stays self-contained.
+
+```js
+// @sideb/music-page
+if (input.op === "list") {
+    // A local example has the entire array. A server page starts at input.offset already.
+    const rows = allRows.slice(input.offset);
+    return sideBPage(input, rows);
+}
+```
+
+Check for `list.cursor` in `input.features` before using the continuation fields. The helper accounts for string escaping, separators, the envelope and the cursor. It never cuts a title or a token in half. For server data, pass only the remaining rows and optionally `{more: hasAnotherPage, cursorAt: count => tokenAfter(count)}`. The callback must resume after exactly the emitted rows. An end-of-page token cannot replace an intermediate offset. A single oversized row raises a field-specific error without copying the field value into diagnostics.
+
+The [remote library example](remote-library/main.js) exercises the build path. Run `node sdk/test_page.cjs` to verify the 8 KiB and 64 KiB paths.
+
+For a host-managed directory source in 2.1, declare `declarative: true`, `auth: "none"`, one root named `root`, the `directory` backend, empty domain lists, and no script, actions or JavaScript requirement. Only the user selects the underlying folder.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Side B API 2 路 鎻掍欢澹版槑",
+  "title": "Side B API 2 · 插件声明",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,7 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+      "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
     },
     "name": {
       "type": "string",
@@ -38,21 +38,53 @@
     "requires": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 11,
       "uniqueItems": true,
       "items": {
-        "enum": [
-          "decoder",
-          "lyrics",
-          "translation",
-          "effects",
-          "javascript",
-          "sidecar",
-          "js-command",
-          "js-lyrics",
-          "js-ui",
-          "js-provider",
-          "provider"
+        "oneOf": [
+          {
+            "enum": [
+              "decoder",
+              "lyrics",
+              "translation",
+              "effects",
+              "javascript",
+              "sidecar",
+              "js-command",
+              "js-lyrics",
+              "js-ui",
+              "js-provider",
+              "provider"
+            ]
+          },
+          {
+            "type": "object",
+            "required": [
+              "capability",
+              "version"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "capability": {
+                "enum": [
+                  "decoder",
+                  "lyrics",
+                  "translation",
+                  "effects",
+                  "javascript",
+                  "sidecar",
+                  "js-command",
+                  "js-lyrics",
+                  "js-ui",
+                  "js-provider",
+                  "provider"
+                ]
+              },
+              "version": {
+                "$ref": "#/$defs/range"
+              }
+            }
+          }
         ]
       }
     },
@@ -74,7 +106,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+            "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
           },
           "name": {
             "type": "string",
@@ -271,7 +303,7 @@
           },
           "id": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+            "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
           },
           "title": {
             "type": "string",
@@ -377,7 +409,11 @@
                         },
                         {
                           "type": "string",
-                          "pattern": "^event:[a-z][a-z0-9-]{0,47}$"
+                          "pattern": "^event:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^command:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
                         }
                       ]
                     },
@@ -399,6 +435,52 @@
                     "kind"
                   ]
                 }
+              },
+              "append": {
+                "type": "boolean"
+              },
+              "before": {
+                "type": "string",
+                "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+              },
+              "after": {
+                "type": "string",
+                "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+              }
+            },
+            "if": {
+              "required": [
+                "append"
+              ],
+              "properties": {
+                "append": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "blocks"
+              ],
+              "properties": {
+                "order": {
+                  "const": [
+                    "custom"
+                  ]
+                },
+                "heading": false
+              },
+              "not": {
+                "required": [
+                  "before",
+                  "after"
+                ]
+              }
+            },
+            "else": {
+              "properties": {
+                "before": false,
+                "after": false
               }
             }
           }
@@ -568,15 +650,23 @@
                         ]
                       },
                       "action": {
-                        "enum": [
-                          "toggle",
-                          "previous",
-                          "next",
-                          "mute",
-                          "listen",
-                          "queue",
-                          "mode",
-                          "like-now"
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "toggle",
+                              "previous",
+                              "next",
+                              "mute",
+                              "listen",
+                              "queue",
+                              "mode",
+                              "like-now"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^command:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+                          }
                         ]
                       }
                     },
@@ -643,15 +733,23 @@
                         ]
                       },
                       "action": {
-                        "enum": [
-                          "toggle",
-                          "previous",
-                          "next",
-                          "mute",
-                          "listen",
-                          "queue",
-                          "mode",
-                          "like-now"
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "toggle",
+                              "previous",
+                              "next",
+                              "mute",
+                              "listen",
+                              "queue",
+                              "mode",
+                              "like-now"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^command:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+                          }
                         ]
                       }
                     },
@@ -718,15 +816,23 @@
                         ]
                       },
                       "action": {
-                        "enum": [
-                          "toggle",
-                          "previous",
-                          "next",
-                          "mute",
-                          "listen",
-                          "queue",
-                          "mode",
-                          "like-now"
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "toggle",
+                              "previous",
+                              "next",
+                              "mute",
+                              "listen",
+                              "queue",
+                              "mode",
+                              "like-now"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^command:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+                          }
                         ]
                       }
                     },
@@ -767,7 +873,7 @@
                 "type": "object",
                 "properties": {
                   "key": {
-                    "pattern": "^(home|recent|artists|albums|songs|favorites|history|frequent|cache|group|widget:[a-z][a-z0-9-]{0,47})$",
+                    "pattern": "^(home|recent|artists|albums|songs|favorites|history|frequent|cache|group|widget:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63})$",
                     "type": "string"
                   },
                   "title": {
@@ -830,7 +936,7 @@
           "maxItems": 16,
           "items": {
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,47}$"
+            "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
           }
         },
         "network": {
@@ -946,8 +1052,179 @@
       ],
       "properties": {
         "host": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/range"
+        }
+      }
+    },
+    "depends": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/range"
+      }
+    },
+    "conflicts": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/range"
+      }
+    },
+    "declarative": {
+      "type": "boolean"
+    },
+    "session_protocol": {
+      "const": 1
+    },
+    "commands": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "albums",
+                  "artists",
+                  "favorites",
+                  "full",
+                  "home",
+                  "like-now",
+                  "listen",
+                  "lyrics",
+                  "mini",
+                  "mode",
+                  "mute",
+                  "next",
+                  "plugins",
+                  "previous",
+                  "queue",
+                  "recent",
+                  "settings",
+                  "songs",
+                  "stop",
+                  "toggle",
+                  "translation",
+                  "volume-down",
+                  "volume-up"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^widget:(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z][a-z0-9-]{0,63}$"
+              }
+            ]
+          },
+          "when": {
+            "enum": [
+              "",
+              "selection",
+              "track",
+              "playing",
+              "paused"
+            ]
+          },
+          "shortcut": {
+            "type": "string",
+            "pattern": "^(?:(?:Ctrl\\+(?:Alt\\+)?|Alt\\+)(?:Shift\\+)?[A-Z0-9])?$"
+          },
+          "surfaces": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 8,
+            "items": {
+              "enum": [
+                "double-click",
+                "library",
+                "lyrics",
+                "mini",
+                "player",
+                "queue",
+                "sidebar",
+                "track"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "columns": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "title"
+        ],
+        "properties": {
+          "field": {
+            "enum": [
+              "format",
+              "plays",
+              "number",
+              "lyrics",
+              "favorite"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "badge": {
+            "type": "boolean"
+          },
+          "before": {
+            "enum": [
+              "format",
+              "plays",
+              "number",
+              "lyrics",
+              "favorite"
+            ]
+          },
+          "after": {
+            "enum": [
+              "format",
+              "plays",
+              "number",
+              "lyrics",
+              "favorite"
+            ]
+          }
+        },
+        "not": {
+          "required": [
+            "before",
+            "after"
+          ]
         }
       }
     }
@@ -973,7 +1250,9 @@
         "skip_with_marker": true,
         "source_commit": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [
         "extensions"
@@ -997,7 +1276,9 @@
         "source_commit": true,
         "suffixes": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [],
       "additionalProperties": false
@@ -1019,7 +1300,9 @@
         "source_commit": true,
         "suffixes": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [],
       "additionalProperties": false
@@ -1040,7 +1323,9 @@
         "signature": true,
         "source_commit": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [],
       "additionalProperties": false
@@ -1061,7 +1346,10 @@
         "signature": true,
         "source_commit": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true,
+        "session_protocol": true
       },
       "required": [],
       "additionalProperties": false
@@ -1081,7 +1369,9 @@
         "requires": true,
         "suffixes": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [
         "suffixes"
@@ -1094,9 +1384,24 @@
           "const": "js-command"
         },
         "requires": {
-          "const": [
-            "javascript"
-          ]
+          "contains": {
+            "anyOf": [
+              {
+                "const": "javascript"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "capability"
+                ],
+                "properties": {
+                  "capability": {
+                    "const": "javascript"
+                  }
+                }
+              }
+            ]
+          }
         },
         "files": {
           "type": "object",
@@ -1117,7 +1422,9 @@
         "id": true,
         "name": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [
         "requires"
@@ -1130,9 +1437,24 @@
           "const": "js-lyrics"
         },
         "requires": {
-          "const": [
-            "javascript"
-          ]
+          "contains": {
+            "anyOf": [
+              {
+                "const": "javascript"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "capability"
+                ],
+                "properties": {
+                  "capability": {
+                    "const": "javascript"
+                  }
+                }
+              }
+            ]
+          }
         },
         "files": {
           "type": "object",
@@ -1153,7 +1475,9 @@
         "name": true,
         "suffixes": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [
         "suffixes",
@@ -1166,24 +1490,8 @@
         "kind": {
           "const": "js-ui"
         },
-        "requires": {
-          "const": [
-            "javascript"
-          ]
-        },
-        "files": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "main.js"
-          ],
-          "properties": {
-            "main.js": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          }
-        },
+        "requires": true,
+        "files": true,
         "api": true,
         "appearance": true,
         "description": true,
@@ -1192,13 +1500,21 @@
         "name": true,
         "placements": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true,
+        "commands": true,
+        "declarative": true,
+        "columns": true
       },
-      "required": [
-        "requires"
-      ],
+      "required": [],
       "additionalProperties": false,
       "anyOf": [
+        {
+          "required": [
+            "commands"
+          ]
+        },
         {
           "required": [
             "placements"
@@ -1207,12 +1523,104 @@
         {
           "required": [
             "appearance"
-          ],
-          "properties": {
-            "appearance": {
-              "required": [
-                "navigation"
-              ]
+          ]
+        },
+        {
+          "required": [
+            "columns"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "declarative"
+            ],
+            "properties": {
+              "declarative": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "files": {
+                "const": {}
+              },
+              "requires": {
+                "not": {
+                  "contains": {
+                    "anyOf": [
+                      {
+                        "const": "javascript"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "capability"
+                        ],
+                        "properties": {
+                          "capability": {
+                            "const": "javascript"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "hooks": {
+                "maxItems": 0
+              },
+              "domains": false,
+              "placements": {
+                "items": {
+                  "required": [
+                    "layout"
+                  ]
+                }
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "requires"
+            ],
+            "properties": {
+              "requires": {
+                "contains": {
+                  "anyOf": [
+                    {
+                      "const": "javascript"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "capability"
+                      ],
+                      "properties": {
+                        "capability": {
+                          "const": "javascript"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "files": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "main.js"
+                ],
+                "properties": {
+                  "main.js": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
             }
           }
         }
@@ -1224,9 +1632,24 @@
           "const": "js-provider"
         },
         "requires": {
-          "const": [
-            "javascript"
-          ]
+          "contains": {
+            "anyOf": [
+              {
+                "const": "javascript"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "capability"
+                ],
+                "properties": {
+                  "capability": {
+                    "const": "javascript"
+                  }
+                }
+              }
+            ]
+          }
         },
         "files": {
           "type": "object",
@@ -1248,7 +1671,9 @@
         "name": true,
         "sources": true,
         "version": true,
-        "compatibility": true
+        "compatibility": true,
+        "depends": true,
+        "conflicts": true
       },
       "required": [
         "sources",
@@ -1262,24 +1687,8 @@
         "kind": {
           "const": "provider"
         },
-        "requires": {
-          "const": [
-            "javascript"
-          ]
-        },
-        "files": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "main.js"
-          ],
-          "properties": {
-            "main.js": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$"
-            }
-          }
-        },
+        "requires": true,
+        "files": true,
         "api": true,
         "description": true,
         "domains": true,
@@ -1300,11 +1709,13 @@
               }
             }
           }
-        }
+        },
+        "depends": true,
+        "conflicts": true,
+        "declarative": true
       },
       "required": [
-        "provider",
-        "requires"
+        "provider"
       ],
       "additionalProperties": false,
       "if": {
@@ -1359,7 +1770,121 @@
         "required": [
           "domains"
         ]
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "declarative"
+            ],
+            "properties": {
+              "declarative": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "files": {
+                "const": {}
+              },
+              "requires": {
+                "not": {
+                  "contains": {
+                    "anyOf": [
+                      {
+                        "const": "javascript"
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "capability"
+                        ],
+                        "properties": {
+                          "capability": {
+                            "const": "javascript"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "hooks": {
+                "maxItems": 0
+              },
+              "domains": false,
+              "placements": {
+                "items": {
+                  "required": [
+                    "layout"
+                  ]
+                }
+              },
+              "provider": {
+                "required": [
+                  "vfs"
+                ],
+                "properties": {
+                  "vfs": {
+                    "properties": {
+                      "backend": {
+                        "const": "directory"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "requires"
+            ],
+            "properties": {
+              "requires": {
+                "contains": {
+                  "anyOf": [
+                    {
+                      "const": "javascript"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "capability"
+                      ],
+                      "properties": {
+                        "capability": {
+                          "const": "javascript"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "files": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "main.js"
+                ],
+                "properties": {
+                  "main.js": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "$defs": {
+    "range": {
+      "type": "string",
+      "pattern": "^(?: *(?:(?:>=|<=|[><=~^])? *(?:0|[1-9][0-9]*)(?:\\.(?:0|[1-9][0-9]*)){2}) *,){0,7} *(?:>=|<=|[><=~^])? *(?:0|[1-9][0-9]*)(?:\\.(?:0|[1-9][0-9]*)){2} *$"
+    }
+  }
 }
